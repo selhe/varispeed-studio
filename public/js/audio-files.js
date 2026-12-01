@@ -1,5 +1,5 @@
-// Helpers for local audio: hashing a file (to recognise it later) and
-// synthesising a demo drum loop so the app can be shown without any files.
+// Helpers for local audio: hashing a file (to recognise it later), rendering a
+// file at another speed for download, and synthesising a demo drum loop.
 
 /** SHA-256 of the file's bytes as 64 hex characters (Web Crypto API) */
 export async function sha256(arrayBuffer) {
@@ -56,6 +56,25 @@ export async function renderDemoLoop(bpm = 96, bars = 8, sampleRate = 44100) {
   return new File([encodeWav(rendered)], `demo-loop-${bpm}bpm.wav`, { type: 'audio/wav' });
 }
 
+/**
+ * Varispeed render for downloading: plays the whole buffer through an
+ * OfflineAudioContext at `rate` (as fast as the computer can, not in real time).
+ * playbackRate resamples the audio, so speed AND pitch change together, exactly
+ * like the player. The result is 1/rate as long as the original.
+ * @returns {Promise<Blob>} a WAV file
+ */
+export async function renderAtRate(buffer, rate) {
+  const length = Math.ceil(buffer.length / rate);
+  const ctx = new OfflineAudioContext(buffer.numberOfChannels, length, buffer.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  source.connect(ctx.destination);
+  source.start();
+  const rendered = await ctx.startRendering();
+  return new Blob([encodeWav(rendered)], { type: 'audio/wav' });
+}
+
 function hit(ctx, noise, time, volume, length, highpass) {
   const source = ctx.createBufferSource();
   const filter = ctx.createBiquadFilter();
@@ -70,24 +89,34 @@ function hit(ctx, noise, time, volume, length, highpass) {
   source.stop(time + length + 0.01);
 }
 
-/** 16-bit PCM WAV encoder for a mono AudioBuffer */
+/** 16-bit PCM WAV encoder for an AudioBuffer with any number of channels */
 function encodeWav(buffer) {
-  const samples = buffer.getChannelData(0);
-  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const channels = [];
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) channels.push(buffer.getChannelData(ch));
+  const blockAlign = channels.length * 2;            // bytes per sample frame (16-bit per channel)
+  const dataSize = buffer.length * blockAlign;
+  const view = new DataView(new ArrayBuffer(44 + dataSize));
   const write = (offset, text) => [...text].forEach((ch, i) => view.setUint8(offset + i, ch.charCodeAt(0)));
   write(0, 'RIFF');
-  view.setUint32(4, 36 + samples.length * 2, true);
+  view.setUint32(4, 36 + dataSize, true);
   write(8, 'WAVE');
   write(12, 'fmt ');
-  view.setUint32(16, 16, true);      // fmt chunk size
-  view.setUint16(20, 1, true);       // PCM
-  view.setUint16(22, 1, true);       // mono
+  view.setUint32(16, 16, true);                      // fmt chunk size
+  view.setUint16(20, 1, true);                       // PCM
+  view.setUint16(22, channels.length, true);
   view.setUint32(24, buffer.sampleRate, true);
-  view.setUint32(28, buffer.sampleRate * 2, true);
-  view.setUint16(32, 2, true);
+  view.setUint32(28, buffer.sampleRate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
   view.setUint16(34, 16, true);
   write(36, 'data');
-  view.setUint32(40, samples.length * 2, true);
-  samples.forEach((s, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 0x7fff, true));
+  view.setUint32(40, dataSize, true);
+  // samples are interleaved: L R L R ... for stereo
+  let offset = 44;
+  for (let i = 0; i < buffer.length; i++) {
+    for (const data of channels) {
+      view.setInt16(offset, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
+      offset += 2;
+    }
+  }
   return view.buffer;
 }

@@ -3,7 +3,7 @@
 import { api } from './api.js';
 import { el, showStatus, showError, formValues, parseTags } from './ui.js';
 import { detectBpm } from './bpm.js';
-import { sha256, renderDemoLoop } from './audio-files.js';
+import { sha256, renderDemoLoop, renderAtRate } from './audio-files.js';
 import { saveAudio, loadAudio } from './audio-cache.js';
 import { drawWaveform, drawLine } from './charts.js';
 import { formatSemitones, formatRate, formatDuration } from './varispeed.js';
@@ -33,6 +33,7 @@ export function initPlayer() {
   document.getElementById('demo-loop').addEventListener('click', loadDemo);
   rateInput.addEventListener('input', () => setRate(Number(rateInput.value)));
   document.getElementById('rate-reset').addEventListener('click', () => setRate(1));
+  document.getElementById('download').addEventListener('click', downloadAtRate);
   document.getElementById('bpm-double').addEventListener('click', () => adjustDetected(2));
   document.getElementById('bpm-half').addEventListener('click', () => adjustDetected(0.5));
   addForm.addEventListener('submit', addToLibrary);
@@ -81,6 +82,30 @@ export async function playSaved(track) {
     return;
   }
   await loadFile(file);
+}
+
+/** Saves the loaded song, played at the current speed, as a WAV file */
+async function downloadAtRate() {
+  if (!current.buffer) return;
+  const button = document.getElementById('download');
+  const rate = Number(rateInput.value);
+  const name = (current.track ? current.track.title : current.file.name.replace(/\.[^.]+$/, ''))
+    .replace(/[\\/:*?"<>|]/g, '_');   // characters not allowed in file names
+  button.disabled = true;
+  showStatus(`Rendering at ${formatRate(rate)}… (long songs take a few seconds)`, 'loading');
+  try {
+    const wav = await renderAtRate(current.buffer, rate);
+    const link = el('a', { href: URL.createObjectURL(wav), download: `${name} (${rate.toFixed(2)}x).wav` });
+    document.body.append(link);
+    link.click();                                     // starts the browser download
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    showStatus(`Downloaded "${link.download}" (${(wav.size / 1048576).toFixed(1)} MB).`, 'success');
+  } catch (error) {
+    showStatus('Could not render the file. Try a shorter song or reload the page.', 'error');
+  } finally {
+    button.disabled = false;
+  }
 }
 
 /** Hash, decode and analyse a local audio file; it never leaves the browser */
