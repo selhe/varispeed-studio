@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Varispeed Studio</title>
+  <meta name="description" content="Play your music faster or slower, tape-style, detect its tempo and plan beat-matched mixes.">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <h1>Varispeed Studio <small>v1.0</small></h1>
+    <nav id="main-nav" aria-label="Main" hidden>
+      <button type="button" data-view="player">Player</button>
+      <button type="button" data-view="library">Library</button>
+      <button type="button" data-view="mix">Mix</button>
+      <button type="button" data-view="stats">Stats</button>
+    </nav>
+    <div id="user-box" hidden>
+      <span id="username"></span>
+      <button type="button" id="logout">Log out</button>
+    </div>
+  </header>
+
+  <!-- loading / success / error messages; aria-live makes screen readers announce them -->
+  <p id="status" role="status" aria-live="polite" hidden></p>
+
+  <main id="main">
+    <!-- LOGGED OUT -->
+    <section id="auth-view" class="auth" hidden aria-labelledby="auth-title">
+      <div class="intro">
+        <h2 id="auth-title">Slow it down. Speed it up. Like tape.</h2>
+        <p>Varispeed changes speed and pitch together, the way a record or tape deck does. Load a song from your computer
+          (it never leaves your browser), find its tempo, save your favourite speeds and plan beat-matched mixes.</p>
+        <p class="muted">Demo account: <strong>demo</strong> / <strong>demo1234</strong>. Songs you add are saved in your
+          library, and the audio itself is kept only in this browser.</p>
+      </div>
+      <form id="login-form" class="panel" aria-labelledby="login-title">
+        <h3 id="login-title">Log in</h3>
+        <label>Username <input name="username" autocomplete="username" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Log in</button>
+      </form>
+      <form id="register-form" class="panel" aria-labelledby="register-title">
+        <h3 id="register-title">Create an account</h3>
+        <label>Username <input name="username" autocomplete="username" required pattern="[A-Za-z0-9_]{3,30}" title="3–30 letters, digits or underscores"></label>
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+        <button type="submit">Sign up</button>
+      </form>
+    </section>
+
+    <!-- LOGGED IN -->
+    <div id="app" hidden>
+      <!-- PLAYER -->
+      <section id="player-view" aria-labelledby="player-title">
+        <h2 id="player-title">Player</h2>
+        <div class="toolbar">
+          <label class="file-button">Open an audio file <input type="file" id="file-input" accept="audio/*"></label>
+          <button type="button" id="demo-loop">Use the demo loop</button>
+        </div>
+        <p id="player-empty" class="muted">Choose an MP3/WAV/etc. from your computer, or use the built-in demo loop.
+          Tracks you add are saved in this browser, so next time you can play them from the Library.</p>
+
+        <div id="player-loaded" class="player-grid" hidden>
+          <article class="panel now-playing">
+            <h3 id="now-title"></h3>
+            <p><span id="now-artist" class="muted"></span> · <span id="now-duration"></span></p>
+            <canvas id="waveform" class="chart" aria-label="Waveform of the track; click to seek" role="img"></canvas>
+            <audio id="audio" controls></audio>
+
+            <div class="deck">
+              <label for="rate">Speed</label>
+              <input type="range" id="rate" min="0.5" max="2" step="0.01" value="1" aria-describedby="rate-readout">
+              <button type="button" id="rate-reset">1.00×</button>
+              <dl id="rate-readout" class="readout">
+                <div><dt>Speed</dt><dd id="rate-value"></dd></div>
+                <div><dt>Pitch</dt><dd id="pitch-value"></dd></div>
+                <div><dt>Tempo</dt><dd id="effective-bpm"></dd></div>
+              </dl>
+            </div>
+            <p id="suggestion" class="muted"></p>
+          </article>
+
+          <article class="panel">
+            <h3>Tempo</h3>
+            <dl class="facts">
+              <div><dt>Detected</dt><dd id="detected-bpm"></dd></div>
+              <div><dt>Saved</dt><dd id="saved-bpm"></dd></div>
+            </dl>
+            <p class="muted">Detection can land on half or double the real tempo:
+              <button type="button" id="bpm-half">÷2</button> <button type="button" id="bpm-double">×2</button></p>
+            <canvas id="tempo-chart" class="chart small" role="img" aria-label="Autocorrelation strength for each tempo; the marked line is the detected BPM"></canvas>
+
+            <form id="add-track-form" hidden aria-labelledby="add-title">
+              <h3 id="add-title">Add to library</h3>
+              <label>Title <input name="title" required maxlength="200"></label>
+              <label>Artist <input name="artist" maxlength="200"></label>
+              <label>BPM <input name="bpm" type="number" min="40" max="250" step="0.1"></label>
+              <label>Tags (comma-separated) <input name="tags" placeholder="shoegaze, dream pop"></label>
+              <button type="submit">Add track</button>
+            </form>
+          </article>
+
+          <article class="panel">
+            <h3>Presets</h3>
+            <ul id="preset-list" class="presets"></ul>
+            <form id="preset-form" class="inline">
+              <label>Save current speed as <input name="name" required maxlength="40" placeholder="Slowed"></label>
+              <button type="submit">Save</button>
+            </form>
+          </article>
+        </div>
+      </section>
+
+      <!-- LIBRARY -->
+      <section id="library-view" hidden aria-labelledby="library-title">
+        <h2 id="library-title">Library</h2>
+        <form id="library-filters" class="filters" role="search">
+          <label>Search <input name="q" type="search" placeholder="Title or artist"></label>
+          <label>Tag <select name="tag"><option value="">All tags</option></select></label>
+          <label>Sort by
+            <select name="sort">
+              <option value="title">Title</option>
+              <option value="artist">Artist</option>
+              <option value="bpm">BPM</option>
+              <option value="newest">Newest</option>
+            </select>
+          </label>
+        </form>
+        <div class="table-wrap">
+          <table id="library-table">
+            <thead><tr><th scope="col">Track</th><th scope="col">BPM</th><th scope="col">Length</th><th scope="col">Tags</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <nav class="pager" aria-label="Pages">
+          <button type="button" id="page-prev">← Previous</button>
+          <span id="page-info"></span>
+          <button type="button" id="page-next">Next →</button>
+        </nav>
+
+        <dialog id="edit-dialog" aria-labelledby="edit-title">
+          <form id="edit-form">
+            <h3 id="edit-title">Edit track</h3>
+            <input type="hidden" name="id">
+            <label>Title <input name="title" required maxlength="200"></label>
+            <label>Artist <input name="artist" maxlength="200"></label>
+            <label>BPM <input name="bpm" type="number" min="40" max="250" step="0.1"></label>
+            <label>Tags (comma-separated) <input name="tags"></label>
+            <div class="buttons"><button type="submit">Save</button> <button type="button" id="edit-cancel">Cancel</button></div>
+          </form>
+        </dialog>
+      </section>
+
+      <!-- MIX -->
+      <section id="mix-view" hidden aria-labelledby="mix-title">
+        <h2 id="mix-title">Mix planner</h2>
+        <div class="mix-grid">
+          <article class="panel">
+            <h3>What can follow this track?</h3>
+            <p class="muted">Ranks your tracks by how little pitch shift they need to beat-match (same, half or double tempo).</p>
+            <form id="match-form" class="stack">
+              <label>Track <select name="track" required></select></label>
+              <label>Played at <output id="match-rate-value">1.00×</output>
+                <input type="range" name="rate" min="0.5" max="2" step="0.01" value="1"></label>
+              <label>Maximum pitch shift (semitones) <input type="number" name="max_shift" min="0.5" max="12" step="0.5" value="3"></label>
+              <button type="submit">Find matches</button>
+            </form>
+            <p id="match-summary"></p>
+            <div class="table-wrap">
+              <table id="match-table">
+                <thead><tr><th scope="col">Track</th><th scope="col">BPM</th><th scope="col">Speed</th><th scope="col">Pitch</th><th scope="col">Relation</th><th scope="col">Score</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <h3>Order a set</h3>
+            <p class="muted">Pick 2–15 tracks; the server finds the order with the least total pitch shift.</p>
+            <form id="set-form">
+              <ul id="set-tracks" class="checklist"></ul>
+              <button type="submit">Order set</button>
+            </form>
+            <p id="set-summary"></p>
+            <div class="table-wrap">
+              <table id="set-table">
+                <thead><tr><th scope="col">#</th><th scope="col">Track</th><th scope="col">BPM</th><th scope="col">Speed</th><th scope="col">Pitch</th><th scope="col">Relation</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- STATS -->
+      <section id="stats-view" hidden aria-labelledby="stats-title">
+        <h2 id="stats-title">Listening stats</h2>
+        <div id="stat-cards" class="cards"></div>
+        <div class="stats-grid">
+          <figure class="panel">
+            <figcaption>Speeds you listen at</figcaption>
+            <canvas id="rate-chart" class="chart small" role="img" aria-label="Histogram of playback speeds"></canvas>
+          </figure>
+          <figure class="panel">
+            <figcaption>Do you slow down fast songs? (linear regression)</figcaption>
+            <canvas id="regression-chart" class="chart small" role="img" aria-label="Scatter plot of track BPM against chosen speed with a regression line"></canvas>
+            <p id="regression-text" class="muted"></p>
+          </figure>
+          <figure class="panel">
+            <figcaption>Tempos in your library</figcaption>
+            <canvas id="bpm-chart" class="chart small" role="img" aria-label="Histogram of track tempos"></canvas>
+          </figure>
+          <article class="panel">
+            <h3>Most played</h3>
+            <table id="top-table">
+              <thead><tr><th scope="col">Track</th><th scope="col">Plays</th><th scope="col">Usual speed</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Varispeed Studio &middot; made for SWE 432 &middot; your audio files never leave your computer</p>
+    <p class="muted">best viewed at 1024&times;768 or larger</p>
+  </footer>
+</body>
+</html>

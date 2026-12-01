@@ -1,0 +1,19 @@
+databases:
+  - name: varispeed-db
+    plan: free
+    databaseName: varispeed
+    user: varispeed
+    ipAllowList: []          # private network only; the web service connects internally
+
+services:
+  - type: web
+    name: varispeed-studio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL          # secret: injected by Render, never stored in code
+        fromDatabase:
+          name: varispeed-db
+          property: connectionString
