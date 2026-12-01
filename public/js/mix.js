@@ -1,4 +1,4 @@
-// Mix view: shows the results of the two PHP algorithms (beat-match ranking and set ordering).
+// Mix view: shows the PHP beat-match and set-order results
 import { api } from './api.js';
 import { el, showError } from './ui.js';
 import { formatRate, formatSemitones } from './varispeed.js';
@@ -17,7 +17,7 @@ export function initMix() {
   setForm.addEventListener('submit', orderSet);
 }
 
-/** Fills the track pickers (only tracks with a BPM can be beat-matched) */
+/** Fills the pickers (tracks with a BPM only) */
 export async function loadMix(selectedId = null) {
   try {
     const { items } = await api.get('/tracks', { sort: 'title', per_page: 100 });

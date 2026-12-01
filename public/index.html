@@ -24,18 +24,18 @@
     </div>
   </header>
 
-  <!-- loading / success / error messages; aria-live makes screen readers announce them -->
+  <!-- status messages -->
   <p id="status" role="status" aria-live="polite" hidden></p>
 
   <main id="main">
-    <!-- LOGGED OUT -->
+    <!-- logged out -->
     <section id="auth-view" class="auth" hidden aria-labelledby="auth-title">
       <div class="intro">
-        <h2 id="auth-title">Slow it down. Speed it up. Like tape.</h2>
-        <p>Varispeed changes speed and pitch together, the way a record or tape deck does. Load a song from your computer
-          (it never leaves your browser), find its tempo, save your favourite speeds and plan beat-matched mixes.</p>
+        <h2 id="auth-title">slow down or speed up like a tape. </h2>
+        <p>varispeed changes speed and pitch together. load a song from your computer... 
+          find its tempo and save your favourite speeds + plan cool mixes.</p>
         <p class="muted">Demo account: <strong>demo</strong> / <strong>demo1234</strong>. Songs you add are saved in your
-          library, and the audio itself is kept only in this browser.</p>
+          library. the audio is kept only in this browser.</p>
       </div>
       <form id="login-form" class="panel" aria-labelledby="login-title">
         <h3 id="login-title">Log in</h3>
@@ -52,17 +52,17 @@
       </form>
     </section>
 
-    <!-- LOGGED IN -->
+    <!-- logged in -->
     <div id="app" hidden>
-      <!-- PLAYER -->
+      <!-- player -->
       <section id="player-view" aria-labelledby="player-title">
         <h2 id="player-title">Player</h2>
         <div class="toolbar">
-          <label class="file-button">Open an audio file <input type="file" id="file-input" accept="audio/*"></label>
-          <button type="button" id="demo-loop">Use the demo loop</button>
+          <label class="file-button">Open audio file <input type="file" id="file-input" accept="audio/*"></label>
+          <button type="button" id="demo-loop">Use demo loop</button>
         </div>
-        <p id="player-empty" class="muted">Choose an MP3/WAV/etc. from your computer, or use the built-in demo loop.
-          Tracks you add are saved in this browser, so next time you can play them from the Library.</p>
+        <p id="player-empty" class="muted">choose an MP3/WAV/etc. from your pc, or use the default demo loop.
+          tracks are saved to the browser thru the library.</p>
 
         <div id="player-loaded" class="player-grid" hidden>
           <article class="panel now-playing">
@@ -81,7 +81,7 @@
                 <div><dt>Tempo</dt><dd id="effective-bpm"></dd></div>
               </dl>
             </div>
-            <p><button type="button" id="download">⬇ Download at this speed (.wav)</button></p>
+            <p><button type="button" id="download">ฅ^•ﻌ•^ฅ Download (.wav)</button></p>
             <p id="suggestion" class="muted"></p>
           </article>
 
@@ -100,7 +100,7 @@
               <label>Title <input name="title" required maxlength="200"></label>
               <label>Artist <input name="artist" maxlength="200"></label>
               <label>BPM <input name="bpm" type="number" min="40" max="250" step="0.1"></label>
-              <label>Tags (comma-separated) <input name="tags" placeholder="shoegaze, dream pop"></label>
+              <label>Tags (comma separated) <input name="tags" placeholder="shoegaze, dream pop"></label>
               <button type="submit">Add track</button>
             </form>
           </article>
@@ -116,7 +116,7 @@
         </div>
       </section>
 
-      <!-- LIBRARY -->
+      <!-- library -->
       <section id="library-view" hidden aria-labelledby="library-title">
         <h2 id="library-title">Library</h2>
         <form id="library-filters" class="filters" role="search">
@@ -150,24 +150,24 @@
             <label>Title <input name="title" required maxlength="200"></label>
             <label>Artist <input name="artist" maxlength="200"></label>
             <label>BPM <input name="bpm" type="number" min="40" max="250" step="0.1"></label>
-            <label>Tags (comma-separated) <input name="tags"></label>
+            <label>Tags (comma separated) <input name="tags"></label>
             <div class="buttons"><button type="submit">Save</button> <button type="button" id="edit-cancel">Cancel</button></div>
           </form>
         </dialog>
       </section>
 
-      <!-- MIX -->
+      <!-- mix -->
       <section id="mix-view" hidden aria-labelledby="mix-title">
         <h2 id="mix-title">Mix planner</h2>
         <div class="mix-grid">
           <article class="panel">
             <h3>What can follow this track?</h3>
-            <p class="muted">Ranks your tracks by how little pitch shift they need to beat-match (same, half or double tempo).</p>
+            <p class="muted">ranks your tracks by how little pitch shift they need to beat match.</p>
             <form id="match-form" class="stack">
               <label>Track <select name="track" required></select></label>
               <label>Played at <output id="match-rate-value">1.00×</output>
                 <input type="range" name="rate" min="0.5" max="2" step="0.01" value="1"></label>
-              <label>Maximum pitch shift (semitones) <input type="number" name="max_shift" min="0.5" max="12" step="0.5" value="3"></label>
+              <label>Maximum pitch shift / semitones <input type="number" name="max_shift" min="0.5" max="12" step="0.5" value="3"></label>
               <button type="submit">Find matches</button>
             </form>
             <p id="match-summary"></p>
@@ -181,7 +181,7 @@
 
           <article class="panel">
             <h3>Order a set</h3>
-            <p class="muted">Pick 2–15 tracks; the server finds the order with the least total pitch shift.</p>
+            <p class="muted">pick 2–15 tracks. the server finds the order with the least total pitch shift.</p>
             <form id="set-form">
               <ul id="set-tracks" class="checklist"></ul>
               <button type="submit">Order set</button>
@@ -197,7 +197,7 @@
         </div>
       </section>
 
-      <!-- STATS -->
+      <!-- stats -->
       <section id="stats-view" hidden aria-labelledby="stats-title">
         <h2 id="stats-title">Listening stats</h2>
         <div id="stat-cards" class="cards"></div>
@@ -228,8 +228,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>Varispeed Studio &middot; made for SWE 432 &middot; your audio files never leave your computer</p>
-    <p class="muted">best viewed at 1024&times;768 or larger</p>
+    <p>varispeed studio &middot; coolish music program &middot; your audio files never leave your computer ₍ᐢ..ᐢ₎♡ </p>
   </footer>
 </body>
 </html>

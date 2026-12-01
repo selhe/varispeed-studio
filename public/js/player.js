@@ -1,5 +1,4 @@
-// Player view: load a local file (or the demo loop), detect its tempo,
-// play it with varispeed, save presets, and add the file to the library.
+// Player view: load a file, detect tempo, varispeed playback, presets, add to library
 import { api } from './api.js';
 import { el, showStatus, showError, formValues, parseTags } from './ui.js';
 import { detectBpm } from './bpm.js';
@@ -20,11 +19,11 @@ const presetForm = document.getElementById('preset-form');
 // what is loaded right now
 const current = { file: null, hash: '', buffer: null, track: null, detected: null, objectUrl: '' };
 let presets = [];
-let regression = null;   // from the stats page: predicts a speed from a BPM
+let regression = null;   
 let loggedThisPlay = false;
 
 export function initPlayer() {
-  // varispeed = change speed WITHOUT keeping the pitch (like a tape or turntable)
+  // varispeed: pitch changes with speed, like tape
   audio.preservesPitch = false;
   audio.mozPreservesPitch = false;
   audio.webkitPreservesPitch = false;
@@ -44,12 +43,12 @@ export function initPlayer() {
   audio.addEventListener('timeupdate', () => current.buffer && drawWaveform(waveform, current.buffer, audio.currentTime / audio.duration));
   waveform.addEventListener('click', (event) => {
     if (!current.buffer || !audio.duration) return;
-    audio.currentTime = (event.offsetX / waveform.clientWidth) * audio.duration;   // click to seek
+    audio.currentTime = (event.offsetX / waveform.clientWidth) * audio.duration;   
   });
   setRate(1);
 }
 
-/** Called after login: load presets and the regression line for speed suggestions */
+/** load presets and the regression line for speed suggestions */
 export async function refreshPlayerData() {
   try {
     const [presetData, stats] = await Promise.all([
@@ -74,7 +73,7 @@ async function loadDemo() {
   }
 }
 
-/** Library "Play" button: plays the copy saved in this browser */
+/** Library play button */
 export async function playSaved(track) {
   const file = await loadAudio(track.file_hash);
   if (!file) {
@@ -84,20 +83,20 @@ export async function playSaved(track) {
   await loadFile(file);
 }
 
-/** Saves the loaded song, played at the current speed, as a WAV file */
+/** Saves the loaded song, played at the current speed */
 async function downloadAtRate() {
   if (!current.buffer) return;
   const button = document.getElementById('download');
   const rate = Number(rateInput.value);
   const name = (current.track ? current.track.title : current.file.name.replace(/\.[^.]+$/, ''))
-    .replace(/[\\/:*?"<>|]/g, '_');   // characters not allowed in file names
+    .replace(/[\\/:*?"<>|]/g, '_');   
   button.disabled = true;
   showStatus(`Rendering at ${formatRate(rate)}… (long songs take a few seconds)`, 'loading');
   try {
     const wav = await renderAtRate(current.buffer, rate);
     const link = el('a', { href: URL.createObjectURL(wav), download: `${name} (${rate.toFixed(2)}x).wav` });
     document.body.append(link);
-    link.click();                                     // starts the browser download
+    link.click();                                    
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     showStatus(`Downloaded "${link.download}" (${(wav.size / 1048576).toFixed(1)} MB).`, 'success');
@@ -108,14 +107,14 @@ async function downloadAtRate() {
   }
 }
 
-/** Hash, decode and analyse a local audio file; it never leaves the browser */
+/** Hash, decode and analyse a local audio file */
 async function loadFile(file) {
   try {
     showStatus(`Analysing "${file.name}"…`, 'loading');
     const bytes = await file.arrayBuffer();
     const hash = await sha256(bytes);
     const context = new AudioContext();
-    const buffer = await context.decodeAudioData(bytes.slice(0));   // decode a copy; decoding detaches the buffer
+    const buffer = await context.decodeAudioData(bytes.slice(0));   
     context.close();
 
     if (current.objectUrl) URL.revokeObjectURL(current.objectUrl);
@@ -127,10 +126,9 @@ async function loadFile(file) {
     drawWaveform(waveform, buffer, 0);
     drawTempoCurve();
 
-    // is this exact file already in the library?
     const { track } = await api.get('/tracks/lookup', { hash }, { loading: false });
     current.track = track;
-    if (track) await saveAudio(hash, file);   // keep a copy in this browser for next time
+    if (track) await saveAudio(hash, file);  
     document.getElementById('player-empty').hidden = true;
     document.getElementById('player-loaded').hidden = false;
     renderTrackInfo();
@@ -140,7 +138,7 @@ async function loadFile(file) {
   }
 }
 
-/** The track's BPM: the saved one if it's in the library, otherwise the detected one */
+/** Saved BPM, else detected BPM */
 function baseBpm() {
   return current.track?.bpm ?? current.detected?.bpm ?? null;
 }
@@ -181,7 +179,7 @@ function renderTrackInfo() {
     `${detected.bpm} BPM (confidence ${Math.round(detected.confidence * 100)}%)`;
   document.getElementById('saved-bpm').textContent = track?.bpm ? `${track.bpm} BPM` : '—';
 
-  // suggestion from the regression on the Stats page: rate = intercept + slope * bpm
+  // suggestion from the regression: rate = intercept + slope * bpm
   const suggestion = document.getElementById('suggestion');
   suggestion.replaceChildren();
   const bpm = baseBpm();
@@ -267,7 +265,7 @@ async function addToLibrary(event) {
   }
 }
 
-/** Saves one play per press of Play (only for tracks in the library) */
+/** saves one play per press of Play */
 async function logPlay() {
   if (!current.track || loggedThisPlay) return;
   loggedThisPlay = true;

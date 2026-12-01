@@ -1,5 +1,4 @@
-// Tiny canvas charts (no chart library: frameworks/libraries are not allowed).
-// Colours come from CSS custom properties so the charts follow the stylesheet.
+// Simple canvas charts
 
 function setup(canvas) {
   const ratio = window.devicePixelRatio || 1;
@@ -19,7 +18,7 @@ function setup(canvas) {
   };
 }
 
-/** Waveform: min/max of the samples under each pixel column */
+/** Waveform: min/max per pixel column */
 export function drawWaveform(canvas, buffer, progress = 0) {
   const { ctx, width, height, accent, muted } = setup(canvas);
   const data = buffer.getChannelData(0);
@@ -37,7 +36,7 @@ export function drawWaveform(canvas, buffer, progress = 0) {
   }
 }
 
-/** Line chart of {x, y} points, with an optional vertical marker at markX */
+/** Line chart, optional marker at markX */
 export function drawLine(canvas, points, { markX = null, xLabel = '', yLabel = '' } = {}) {
   const { ctx, width, height, accent, muted, text, grid } = setup(canvas);
   if (points.length < 2) return;
@@ -88,7 +87,7 @@ export function drawBars(canvas, bars) {
   });
 }
 
-/** Scatter plot with a straight line y = intercept + slope * x */
+/** Scatter plot + regression line */
 export function drawScatter(canvas, points, line, { xLabel = '', yLabel = '' } = {}) {
   const { ctx, width, height, accent, text, grid, muted } = setup(canvas);
   if (!points.length) return;

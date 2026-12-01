@@ -1,16 +1,9 @@
-// The JavaScript algorithm: tempo (BPM) detection from raw audio samples.
-//
-// 1. Mix to mono and measure the energy of short overlapping frames.
-// 2. Onset strength = how much louder each frame is than the previous one
-//    (beats are sudden jumps in energy).
-// 3. Autocorrelation of the onset signal: for every lag (delay) between
-//    60 and 200 BPM, multiply the signal with a delayed copy of itself.
-//    The lag where beats line up best is the beat period.
-// 4. A mild preference for tempos near 120 BPM reduces half/double-tempo
-//    mistakes, and parabolic interpolation refines the peak between frames.
+// Tempo (BPM) detection (JS algorithm):
+// 1. energy of short frames  2. onsets = jumps in loudness
+// 3. autocorrelation: find the delay where beats line up  4. prefer ~120 BPM to avoid half/double errors
 
-const HOP = 256;     // samples between frames (~5.8 ms at 44.1 kHz)
-const FRAME = 1024;  // samples per frame
+const HOP = 256;    
+const FRAME = 1024;  
 
 /**
  * @param {AudioBuffer} buffer decoded audio
@@ -26,7 +19,7 @@ export function detectBpm(buffer, { minBpm = 60, maxBpm = 200, maxSeconds = 60 }
     throw new Error('The audio is too short to detect a tempo.');
   }
 
-  // raw autocorrelation for each lag (normalised by how many products were summed)
+  // autocorrelation for each lag (delay)
   const scores = new Float64Array(maxLag + 2);
   for (let lag = minLag; lag <= maxLag + 1; lag++) {
     let sum = 0;
@@ -36,7 +29,7 @@ export function detectBpm(buffer, { minBpm = 60, maxBpm = 200, maxSeconds = 60 }
     scores[lag] = sum / (onset.length - lag);
   }
 
-  // pick the best lag, weighted towards common tempos (log-normal prior centred on 120 BPM)
+  // best lag, weighted toward common tempos
   let bestLag = minLag;
   let bestScore = -Infinity;
   for (let lag = minLag; lag <= maxLag; lag++) {
@@ -48,13 +41,13 @@ export function detectBpm(buffer, { minBpm = 60, maxBpm = 200, maxSeconds = 60 }
     }
   }
 
-  // parabolic interpolation through the peak and its neighbours gives a sub-frame lag
+  // parabola through the peak = sub-frame precision
   const [a, b, c] = [scores[bestLag - 1], scores[bestLag], scores[bestLag + 1]];
   const denominator = a - 2 * b + c;
   const offset = denominator === 0 ? 0 : Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / denominator));
   const bpm = (60 * framesPerSecond) / (bestLag + offset);
 
-  // curve for the chart, and a 0..1 confidence: how much the peak stands out
+  // chart data + confidence (how much the peak stands out)
   const curve = [];
   let max = 0;
   let total = 0;
@@ -71,7 +64,7 @@ export function detectBpm(buffer, { minBpm = 60, maxBpm = 200, maxSeconds = 60 }
   return { bpm: Math.round(bpm * 10) / 10, confidence, curve };
 }
 
-/** Half-wave-rectified difference of log energy, with its mean removed */
+/** Onset strength: positive jumps in log energy */
 function onsetStrength(buffer, maxSeconds) {
   const length = Math.min(buffer.length, Math.floor(buffer.sampleRate * maxSeconds));
   const channels = [];
@@ -102,7 +95,7 @@ function onsetStrength(buffer, maxSeconds) {
   return onset;
 }
 
-/** Gentle preference for tempos near 120 BPM (1 at 120, ~0.6 one octave away) */
+/** Weight: 1 at 120 BPM, lower further away */
 function tempoPrior(bpm) {
   const octaves = Math.log2(bpm / 120);
   return Math.exp(-0.5 * (octaves / 1.0) ** 2);

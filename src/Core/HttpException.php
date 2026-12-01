@@ -1,5 +1,5 @@
 <?php
-/** An error meant for the user: a readable message plus the HTTP status to send. */
+/** Error for the user: message + HTTP status */
 class HttpException extends Exception
 {
     private int $status;

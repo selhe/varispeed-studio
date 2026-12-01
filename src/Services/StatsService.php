@@ -1,10 +1,5 @@
 <?php
-/**
- * Listening statistics computed in PHP from the raw play history:
- * mean / median / standard deviation of the chosen speed, a histogram,
- * and a least-squares regression of chosen speed against track tempo
- * ("do I slow down fast songs?"), which also predicts a speed for any BPM.
- */
+/** Listening stats: mean, median, std dev, histograms, regression of speed vs BPM */
 class StatsService
 {
     public function __construct(private PlayRepository $plays, private TrackRepository $tracks)
@@ -48,7 +43,7 @@ class StatsService
         return sqrt(array_sum($squares) / count($values));
     }
 
-    /** Counts per bucket [from, from+width) between $min and $max; values outside go to the edge buckets */
+    /** Counts per bucket; out-of-range values go to the end buckets */
     private function histogram(array $values, float $min, float $max, float $width): array
     {
         $count = (int) round(($max - $min) / $width);
@@ -83,10 +78,7 @@ class StatsService
         return array_slice($rows, 0, $limit);
     }
 
-    /**
-     * Ordinary least squares: rate = intercept + slope * bpm.
-     * r² says how much of the variation in speed the tempo explains (0..1).
-     */
+    /** Least squares: rate = intercept + slope * bpm; r² = fit quality (0–1) */
     private function rateVsBpm(array $history): ?array
     {
         $points = array_values(array_filter($history, fn($p) => $p['bpm'] !== null));
@@ -108,7 +100,7 @@ class StatsService
             $syy += ($ys[$i] - $meanY) ** 2;
         }
         if ($sxx == 0.0) {
-            return null;   // every play had the same tempo: no line can be fitted
+            return null;   // all same BPM: no line possible
         }
         $slope = $sxy / $sxx;
         $intercept = $meanY - $slope * $meanX;

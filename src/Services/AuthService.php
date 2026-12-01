@@ -1,5 +1,5 @@
 <?php
-/** Registration and login rules (no SQL here: that lives in UserRepository) */
+/** Registration and login rules */
 class AuthService
 {
     public function __construct(private UserRepository $users)
@@ -16,7 +16,7 @@ class AuthService
         if ($this->users->usernameOrEmailTaken($username, $email)) {
             throw new HttpException('That username or email is already registered.', 409);
         }
-        // password_hash() salts and hashes (bcrypt); the plain password is never stored
+        // bcrypt hash; plain password never stored
         $id = $this->users->create($username, $email, password_hash($password, PASSWORD_DEFAULT));
         Session::login($id);
         return $this->users->findById($id);
@@ -29,7 +29,7 @@ class AuthService
         $password = $v->text('password', 'Password', 200);
 
         $user = $this->users->findByUsername($username);
-        // same message for "no such user" and "wrong password", so usernames can't be probed
+        // same message for both, so usernames can't be guessed
         if ($user === null || !password_verify($password, $user['password_hash'])) {
             throw new HttpException('Wrong username or password.', 401);
         }

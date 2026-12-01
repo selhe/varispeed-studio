@@ -1,8 +1,4 @@
-// Keeps the actual audio files in THIS browser (IndexedDB), keyed by their SHA-256,
-// so a library track can be played again without choosing the file each time.
-// Nothing is uploaded: the server only stores the track's details.
-// IndexedDB can be unavailable (e.g. some private windows), so every function
-// fails softly and the app still works by opening files manually.
+// Saves audio files in this browser (IndexedDB), keyed by hash. Nothing is uploaded.
 
 const DB_NAME = 'varispeed-audio';
 const STORE = 'files';
@@ -16,7 +12,7 @@ function openDb() {
   });
 }
 
-/** Runs one request inside a transaction and resolves with its result */
+/** Runs one request in a transaction */
 async function run(mode, makeRequest) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
@@ -28,10 +24,10 @@ async function run(mode, makeRequest) {
   });
 }
 
-/** Saves a file; returns false if the browser refused (no space, private mode, ...) */
+/** Saves a file; false if the browser refuses */
 export async function saveAudio(hash, file) {
   try {
-    if (navigator.storage?.persist) navigator.storage.persist();   // ask the browser not to evict it
+    if (navigator.storage?.persist) navigator.storage.persist();  
     await run('readwrite', (store) => store.put({ name: file.name, type: file.type, blob: file }, hash));
     return true;
   } catch {
@@ -39,7 +35,7 @@ export async function saveAudio(hash, file) {
   }
 }
 
-/** The saved file as a File, or null if this browser doesn't have it */
+/** Saved file, or null */
 export async function loadAudio(hash) {
   try {
     const entry = await run('readonly', (store) => store.get(hash));
@@ -49,7 +45,7 @@ export async function loadAudio(hash) {
   }
 }
 
-/** Set of hashes saved in this browser (to show which library tracks can play right away) */
+/** Hashes saved in this browser */
 export async function savedHashes() {
   try {
     return new Set(await run('readonly', (store) => store.getAllKeys()));
@@ -62,6 +58,5 @@ export async function removeAudio(hash) {
   try {
     await run('readwrite', (store) => store.delete(hash));
   } catch {
-    // nothing to clean up
   }
 }

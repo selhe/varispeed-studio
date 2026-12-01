@@ -1,4 +1,4 @@
-// Stats view: shows the statistics and regression computed by StatsService (PHP).
+// Stats view: shows results from StatsService (PHP)
 import { api } from './api.js';
 import { el, showError } from './ui.js';
 import { drawBars, drawScatter } from './charts.js';

@@ -1,12 +1,12 @@
 #!/bin/sh
 set -e
 
-# 1. Make Apache listen on the port Render expects
+# Listen on Render's port
 : "${PORT:=10000}"
 sed -i "s/^Listen 80\$/Listen ${PORT}/" /etc/apache2/ports.conf
 sed -i "s/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
 
-# 2. Create the tables and load the demo data (both files are idempotent), retrying while the DB starts up
+# Create tables + seed data (safe to rerun); retry while the DB starts
 if [ -n "$DATABASE_URL" ]; then
   i=0
   until psql "$DATABASE_URL" -q -1 -v ON_ERROR_STOP=1 -f /app/schema.sql -f /app/seed.sql; do

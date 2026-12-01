@@ -2,7 +2,7 @@
 import { api } from './api.js';
 import { showStatus, showError, formValues } from './ui.js';
 
-/** @param {(user: object|null) => void} onChange called whenever the logged-in user changes */
+/** onChange(user) runs when the logged-in user changes */
 export function initAuth(onChange) {
   const loginForm = document.getElementById('login-form');
   const registerForm = document.getElementById('register-form');
@@ -42,7 +42,7 @@ export function initAuth(onChange) {
   });
 }
 
-/** Asks the server who is logged in (also fetches the CSRF token) */
+/** Who is logged in (also gets the CSRF token) */
 export async function currentUser() {
   const data = await api.get('/auth/me', null, { loading: false });
   return data.user;

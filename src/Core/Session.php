@@ -1,8 +1,5 @@
 <?php
-/**
- * PHP session wrapper: who is logged in, plus a CSRF token that every
- * POST/PUT/DELETE must send back in the X-CSRF-Token header.
- */
+/** Login session + CSRF token (sent back in X-CSRF-Token on every change) */
 class Session
 {
     public static function start(): void
@@ -10,10 +7,10 @@ class Session
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        // Render terminates HTTPS at its proxy, so check the forwarded protocol too
+        // Render's proxy handles HTTPS
         $https = ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
         session_set_cookie_params([
-            'httponly' => true,    // JavaScript can't read the session cookie (limits XSS damage)
+            'httponly' => true,    // JS can't read the cookie
             'secure' => $https,
             'samesite' => 'Lax',
             'path' => '/',
@@ -38,7 +35,7 @@ class Session
 
     public static function login(int $userId): void
     {
-        session_regenerate_id(true);   // new session id on login prevents session fixation
+        session_regenerate_id(true);   // new id on login (session fixation)
         $_SESSION['user_id'] = $userId;
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
     }

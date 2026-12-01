@@ -11,7 +11,7 @@ class PlayRepository
         return $this->db->insert('INSERT INTO plays (track_id, preset_id, rate) VALUES (?, ?, ?)', [$trackId, $presetId, $rate]);
     }
 
-    /** Every listen of this user, joined with the track: raw input for StatsService */
+    /** All plays of this user, with track info (for StatsService) */
     public function historyForUser(int $userId): array
     {
         return $this->db->fetchAll(

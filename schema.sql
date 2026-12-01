@@ -1,7 +1,5 @@
--- Varispeed Studio schema. Applied on every start by docker-entrypoint.sh,
--- so every statement is idempotent (IF NOT EXISTS).
 
--- Accounts. Passwords are stored only as password_hash() output.
+-- User accounts (passwords stored as hashes only)
 CREATE TABLE IF NOT EXISTS users (
   id            SERIAL PRIMARY KEY,
   username      VARCHAR(30)  NOT NULL UNIQUE CHECK (username ~ '^[A-Za-z0-9_]{3,30}$'),
@@ -10,9 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- A track is metadata only: the audio file stays on the user's computer and is
--- recognised again by its SHA-256 hash.
--- ON DELETE CASCADE: a library belongs to its owner, so deleting the user deletes it.
+-- Song details only; the audio stays in the browser, matched by file hash.
+-- CASCADE: a user's library is deleted with the user.
 CREATE TABLE IF NOT EXISTS tracks (
   id           SERIAL PRIMARY KEY,
   user_id      INTEGER      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -20,20 +17,21 @@ CREATE TABLE IF NOT EXISTS tracks (
   artist       VARCHAR(200) NOT NULL DEFAULT '',
   file_hash    CHAR(64)     NOT NULL,
   duration_sec NUMERIC(8,2) NOT NULL CHECK (duration_sec > 0),
-  bpm          NUMERIC(5,1)          CHECK (bpm BETWEEN 40 AND 250),   -- NULL until detected
+  bpm          NUMERIC(5,1)          CHECK (bpm BETWEEN 40 AND 250),  
   created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE (user_id, file_hash)            -- the same file is added to a library only once
+  UNIQUE (user_id, file_hash)  
 );
 CREATE INDEX IF NOT EXISTS idx_tracks_user  ON tracks (user_id);
 CREATE INDEX IF NOT EXISTS idx_tracks_title ON tracks (user_id, title);
 
--- Tags are shared by everyone (e.g. "shoegaze"); tracks <-> tags is the many-to-many.
+-- Tag names, shared by all users
 CREATE TABLE IF NOT EXISTS tags (
   id   SERIAL PRIMARY KEY,
   name VARCHAR(40) NOT NULL UNIQUE CHECK (name = LOWER(name) AND LENGTH(name) > 0)
 );
 
--- ON DELETE CASCADE on both sides: a link means nothing once either end is gone.
+-- Many-to-many tracks <-> tags.
+-- CASCADE both ways: a link is useless once the track or tag is gone.
 CREATE TABLE IF NOT EXISTS track_tags (
   track_id INTEGER NOT NULL REFERENCES tracks (id) ON DELETE CASCADE,
   tag_id   INTEGER NOT NULL REFERENCES tags (id)   ON DELETE CASCADE,
@@ -41,8 +39,7 @@ CREATE TABLE IF NOT EXISTS track_tags (
 );
 CREATE INDEX IF NOT EXISTS idx_track_tags_tag ON track_tags (tag_id);
 
--- Saved varispeed settings, e.g. "Slowed" = 0.80x.
--- CASCADE: presets are personal settings of their owner.
+-- Saved speeds per user. CASCADE: deleted with the user.
 CREATE TABLE IF NOT EXISTS presets (
   id      SERIAL PRIMARY KEY,
   user_id INTEGER     NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -52,9 +49,9 @@ CREATE TABLE IF NOT EXISTS presets (
 );
 CREATE INDEX IF NOT EXISTS idx_presets_user ON presets (user_id);
 
--- One row per listen, used for the statistics page.
--- CASCADE from tracks: history of a deleted track is meaningless.
--- SET NULL from presets: the listen still happened even if the preset is later deleted.
+-- One row per listen (for Stats).
+-- CASCADE from tracks: no history for deleted songs.
+-- SET NULL from presets: the listen still happened.
 CREATE TABLE IF NOT EXISTS plays (
   id        SERIAL PRIMARY KEY,
   track_id  INTEGER      NOT NULL REFERENCES tracks (id)  ON DELETE CASCADE,

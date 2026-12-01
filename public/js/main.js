@@ -1,4 +1,4 @@
-// Entry point: decides what to show (login vs app) and switches between views.
+// Entry point: login vs app, view switching
 import { initAuth, currentUser } from './auth.js';
 import { initPlayer, refreshPlayerData, playSaved } from './player.js';
 import { initLibrary, loadLibrary } from './library.js';

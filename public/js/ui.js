@@ -1,10 +1,9 @@
-// Small DOM helpers. Data is always inserted with textContent (never innerHTML),
-// so text from the server or a file name can never run as HTML/JS (XSS).
+// DOM helpers. Data goes in with textContent only (prevents XSS).
 
 const statusBox = document.getElementById('status');
 let hideTimer = null;
 
-/** type: 'loading' | 'success' | 'error' */
+/** type: loading | success | error */
 export function showStatus(message, type) {
   clearTimeout(hideTimer);
   statusBox.textContent = message;
@@ -24,9 +23,7 @@ export function showError(error) {
 }
 
 /**
- * Creates an element: el('td', { className: 'num' }, '120 BPM')
- * Event props like onclick are attached with addEventListener.
- * Children can be strings (added as text nodes) or elements.
+ * el('td', { className: 'num' }, '120') creates an element; on* props become event listeners
  */
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -43,12 +40,12 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-/** Form fields as a plain object */
+/** Form fields as an object */
 export function formValues(form) {
   return Object.fromEntries(new FormData(form));
 }
 
-/** "shoegaze, dream pop" -> ["shoegaze", "dream pop"] */
+/** "a, b" -> ["a", "b"] */
 export function parseTags(text) {
   return String(text || '').split(',').map((t) => t.trim()).filter(Boolean);
 }

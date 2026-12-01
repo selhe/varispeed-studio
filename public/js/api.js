@@ -1,20 +1,18 @@
-// The one central API client: every fetch() in the app goes through request().
-// It sends JSON, adds the CSRF token, and turns error responses into Errors
-// carrying the server's message.
+// Central API client: every fetch goes here (JSON, CSRF token, errors)
 
 import { showStatus, hideStatus } from './ui.js';
 
 const BASE = 'api/index.php';
 let csrfToken = '';
 
-/** The server returns a fresh token after login/logout; remember it */
+/** New token after login/logout */
 export function setCsrfToken(token) {
   csrfToken = token;
 }
 
 /**
- * @param {string} method GET, POST, PUT or DELETE
- * @param {string} path e.g. "/tracks/3"
+ * @param {string} method GET, POST, PUT, DELETE
+ * @param {string} path 
  * @param {object|null} body sent as JSON
  * @param {{params?:object, loading?:string|false}} options query string, loading message
  */

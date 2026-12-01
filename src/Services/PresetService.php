@@ -30,6 +30,6 @@ class PresetService
         if ($this->presets->find($userId, $id) === null) {
             throw new HttpException('Preset not found.', 404);
         }
-        $this->presets->delete($userId, $id);   // past plays keep their rate (preset_id SET NULL)
+        $this->presets->delete($userId, $id);   // plays keep their rate (SET NULL)
     }
 }

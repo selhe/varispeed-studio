@@ -1,26 +1,19 @@
 <?php
 /**
- * The PHP algorithms: beat-matching with varispeed.
- *
- * Varispeed ties speed and pitch together: playing at rate r multiplies the
- * tempo by r and shifts the pitch by 12 * log2(r) semitones. To beat-match
- * track B to track A we need bpmB * r = bpmA * k, where k = 1 (same tempo),
- * 1/2 (half-time) or 2 (double-time). We pick the k that needs the smallest
- * pitch shift, because a small shift sounds the most natural.
+ * Beat-matching (PHP algorithm).
+ * Rate r changes tempo by r and pitch by 12*log2(r) semitones.
+ * To match B to A: bpmB * r = bpmA * k, k = 1, 1/2 or 2; pick the smallest pitch shift.
  */
 class MixService
 {
-    // k => name (string keys: PHP would truncate float keys like 0.5 to 0)
+    // string keys: PHP turns float key 0.5 into 0
     private const MULTIPLIERS = ['1' => 'same tempo', '0.5' => 'half-time', '2' => 'double-time'];
 
     public function __construct(private TrackRepository $tracks)
     {
     }
 
-    /**
-     * Best way to beat-match a track with tempo $targetBpm to $sourceBpm.
-     * @return array|null ['rate', 'semitones', 'relation'] or null if no rate in 0.5–2.0 works
-     */
+    /** Rate/semitones to match $targetBpm to $sourceBpm; null if no rate in 0.5–2 works */
     public static function beatMatch(float $sourceBpm, float $targetBpm): ?array
     {
         $best = null;
@@ -38,10 +31,7 @@ class MixService
         return $best;
     }
 
-    /**
-     * Ranks the user's other tracks by how little pitch shift they need to
-     * beat-match the chosen track (played at $sourceRate).
-     */
+    /** Ranks other tracks by the pitch shift needed to follow this one */
     public function matches(int $userId, int $trackId, float $sourceRate = 1.0, float $maxShift = 3.0): array
     {
         $source = $this->tracks->find($userId, $trackId);
@@ -70,7 +60,7 @@ class MixService
                 'rate' => round($match['rate'], 3),
                 'semitones' => round($match['semitones'], 2),
                 'relation' => $match['relation'],
-                // 100 = no pitch change needed, 0 = at the limit
+                // 100 = no shift, 0 = at the limit
                 'score' => (int) round(100 * (1 - abs($match['semitones']) / $maxShift)),
             ];
         }
@@ -85,11 +75,8 @@ class MixService
     }
 
     /**
-     * Orders a set of tracks so that the total pitch shift needed between
-     * neighbours is as small as possible (an open travelling-salesman path).
-     * Exact search is too slow for 10+ tracks, so we use:
-     *   1. nearest neighbour from every possible starting track, keep the best;
-     *   2. 2-opt: reverse any segment of the order while that lowers the cost.
+     * Orders a set for the least total pitch shift (like travelling salesman).
+     * Nearest neighbour from every start, then 2-opt improvement.
      */
     public function orderSet(int $userId, array $trackIds): array
     {
@@ -103,7 +90,7 @@ class MixService
         }
         $n = count($tracks);
 
-        // cost[i][j] = semitones of pitch change needed to beat-match track j after track i
+        // cost[i][j] = semitones needed to play j after i
         $cost = [];
         for ($i = 0; $i < $n; $i++) {
             for ($j = 0; $j < $n; $j++) {
@@ -130,7 +117,7 @@ class MixService
             $steps[] = $step;
         }
 
-        $original = range(0, $n - 1);   // the order the user picked them in
+        $original = range(0, $n - 1);   // user's order, for comparison
         return [
             'steps' => $steps,
             'total_shift' => round($this->pathCost($best, $cost), 2),
@@ -138,7 +125,7 @@ class MixService
         ];
     }
 
-    /** Greedy: from $start, always go to the closest track not used yet */
+    /** Greedy: always go to the closest unused track */
     private function nearestNeighbour(int $start, array $cost): array
     {
         $order = [$start];
@@ -157,7 +144,7 @@ class MixService
         return $order;
     }
 
-    /** Repeatedly reverses order[i..j] whenever that makes the path cheaper */
+    /** Reverse segments while it lowers the cost */
     private function twoOpt(array $order, array $cost): array
     {
         $n = count($order);

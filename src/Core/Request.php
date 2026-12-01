@@ -28,7 +28,7 @@ class Request
         return $_SERVER[$key] ?? '';
     }
 
-    /** JSON body as an array; 400 if it isn't a JSON object */
+    /** JSON body as an array; 400 if invalid */
     public function body(): array
     {
         if ($this->body === null) {

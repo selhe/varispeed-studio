@@ -1,5 +1,5 @@
 <?php
-/** Library rules: validation, tags (many-to-many), pagination, listening history */
+/** Library rules: validation, tags, pagination, plays */
 class TrackService
 {
     public function __construct(
@@ -34,7 +34,7 @@ class TrackService
         return $this->withTags([$track])[0];
     }
 
-    /** Looks up a local file by its hash; null if it isn't in the library yet */
+    /** Looks up a local file by its hash */
     public function findByHash(int $userId, string $hash): ?array
     {
         $track = $this->tracks->findByHash($userId, (new Validator(['h' => $hash]))->sha256('h'));
@@ -52,7 +52,7 @@ class TrackService
         if ($this->tracks->findByHash($userId, $track['file_hash']) !== null) {
             throw new HttpException('This file is already in your library.', 409);
         }
-        // track + its tags are saved together or not at all
+        // all or nothing
         $id = $this->db->transaction(function () use ($userId, $track, $tags) {
             $id = $this->tracks->create($userId, $track);
             $this->saveTags($id, $tags);
@@ -63,7 +63,7 @@ class TrackService
 
     public function update(int $userId, int $id, array $input): array
     {
-        $this->get($userId, $id);   // 404 if it isn't this user's track
+        $this->get($userId, $id);   // 404 if not this user's
         $v = new Validator($input);
         $track = $this->validateEditable($v);
         $tags = $v->tags('tags');
@@ -77,7 +77,7 @@ class TrackService
     public function delete(int $userId, int $id): void
     {
         $this->get($userId, $id);
-        $this->tracks->delete($userId, $id);   // tags links and plays go with it (ON DELETE CASCADE)
+        $this->tracks->delete($userId, $id);  
     }
 
     public function tagsInUse(int $userId): array
@@ -113,13 +113,12 @@ class TrackService
         $this->tags->setForTrack($trackId, array_map(fn($name) => $this->tags->idFor($name), $names));
     }
 
-    /** Adds a "tags" list to each track (one extra query for the whole page, not one per track) */
+    /** Adds tags to each track (one query per page) */
     private function withTags(array $rows): array
     {
         $tagMap = $this->tags->namesForTracks(array_map(fn($row) => (int) $row['id'], $rows));
         return array_map(function ($row) use ($tagMap) {
             $row['tags'] = $tagMap[$row['id']] ?? [];
-            // NUMERIC columns arrive as strings; send real numbers to the page
             $row['bpm'] = $row['bpm'] === null ? null : (float) $row['bpm'];
             $row['duration_sec'] = (float) $row['duration_sec'];
             return $row;

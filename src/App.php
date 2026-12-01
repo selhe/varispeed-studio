@@ -1,8 +1,5 @@
 <?php
-/**
- * Wires everything together (repositories -> services -> controllers), declares
- * the routes, and turns every outcome into a JSON response.
- */
+/** Builds the objects, declares the routes, turns every result or error into JSON */
 class App
 {
     public function run(): void
@@ -14,8 +11,7 @@ class App
         } catch (HttpException $e) {
             Response::json($e->getStatus(), ['error' => $e->getMessage()]);
         } catch (PDOException $e) {
-            error_log('Database error: ' . $e->getMessage());   // details only in the server log
-            // SQLSTATE class 23 = a constraint caught something the services missed
+            error_log('Database error: ' . $e->getMessage());
             $conflict = str_starts_with((string) $e->getCode(), '23');
             Response::json($conflict ? 409 : 500, ['error' => $conflict
                 ? 'That change conflicts with existing data.'

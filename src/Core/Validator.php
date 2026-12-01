@@ -1,8 +1,5 @@
 <?php
-/**
- * Server-side validation of one request body. Each method returns the cleaned
- * value or throws HttpException(400) with a message the page can show.
- */
+/** Server-side validation: returns clean values or throws a 400 */
 class Validator
 {
     private array $data;
@@ -96,7 +93,7 @@ class Validator
         return $value;
     }
 
-    /** List of tag names, e.g. ["shoegaze", "dream pop"]; lower-cased, de-duplicated */
+    /** Tag names, lower-cased, no duplicates */
     public function tags(string $field, int $maxTags = 8): array
     {
         $raw = $this->data[$field] ?? [];
@@ -118,7 +115,7 @@ class Validator
         return $tags;
     }
 
-    /** A list of positive ids, e.g. the tracks of a set */
+    /** List of ids, no duplicates */
     public function idList(string $field, string $label, int $min, int $max): array
     {
         $raw = $this->data[$field] ?? null;
@@ -131,7 +128,7 @@ class Validator
             if ($id === false) {
                 throw new HttpException("$label must contain only ids.");
             }
-            $ids[$id] = $id;   // keyed by id = no duplicates
+            $ids[$id] = $id;   // key = id removes duplicates
         }
         if (count($ids) < $min || count($ids) > $max) {
             throw new HttpException("Choose between $min and $max tracks.");

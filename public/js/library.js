@@ -1,4 +1,4 @@
-// Library view: search, filter by tag, sort, paginate, edit and delete tracks.
+// Library view: search, tag filter, sort, pages, edit, delete
 import { api } from './api.js';
 import { el, showStatus, showError, formValues, parseTags } from './ui.js';
 import { formatDuration } from './varispeed.js';
@@ -15,14 +15,14 @@ const editForm = document.getElementById('edit-form');
 let page = 1;
 let pages = 1;
 let searchTimer = null;
-let openMix = () => {};   // set by main.js: switches to the Mix view
-let openPlayer = () => {};   // set by main.js: plays a saved track on the Player page
-let saved = new Set();       // hashes of audio files stored in this browser
+let openMix = () => {};   
+let openPlayer = () => {};   
+let saved = new Set();     
 
 export function initLibrary({ onMix, onPlay }) {
   openMix = onMix;
   openPlayer = onPlay;
-  // typing waits 300 ms before searching, so we don't send a request per keystroke
+  // wait 300 ms after typing (not one request per key)
   form.elements.q.addEventListener('input', () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => { page = 1; loadLibrary(); }, 300);
@@ -109,7 +109,7 @@ async function saveEdit(event) {
     await loadLibrary();
     showStatus(data.message, 'success');
   } catch (error) {
-    showError(error);   // dialog stays open so the user can fix the input
+    showError(error);   
   }
 }
 
@@ -117,7 +117,7 @@ async function deleteTrack(track) {
   if (!confirm(`Delete "${track.title}"? Its listening history is deleted too.`)) return;
   try {
     const data = await api.delete(`/tracks/${track.id}`, { loading: 'Deleting…' });
-    await removeAudio(track.file_hash);   // also forget the saved audio in this browser
+    await removeAudio(track.file_hash);   
     await loadLibrary();
     showStatus(data.message, 'success');
   } catch (error) {

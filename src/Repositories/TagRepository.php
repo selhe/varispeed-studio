@@ -21,7 +21,7 @@ class TagRepository
         );
     }
 
-    /** @return array track id => list of tag names, for many tracks in one query */
+    /** track id => tag names, in one query */
     public function namesForTracks(array $trackIds): array
     {
         $map = array_fill_keys($trackIds, []);

@@ -11,7 +11,7 @@ class UserRepository
         return $this->db->fetchOne('SELECT id, username, email, created_at FROM users WHERE id = ?', [$id]);
     }
 
-    /** Includes password_hash: only AuthService uses this, and never returns it to the client */
+    /** Includes password_hash: for login only, never sent to the client */
     public function findByUsername(string $username): ?array
     {
         return $this->db->fetchOne('SELECT * FROM users WHERE LOWER(username) = LOWER(?)', [$username]);

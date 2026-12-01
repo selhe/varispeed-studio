@@ -1,21 +1,17 @@
-/* Varispeed Studio: one stylesheet, early-2000s desktop look.
-   Layout uses Grid and Flexbox; colours are custom properties. */
-
 :root {
-  --page: #6b8cae;          /* desktop blue behind the window */
-  --face: #d4d0c8;          /* classic grey "button face" */
+  --page: #6b8cae;         
+  --face: #d4d0c8;          
   --window: #ffffff;
   --text: #000000;
   --muted: #555555;
   --link: #0000cc;
-  --title-from: #0a246a;    /* window title bar gradient */
+  --title-from: #0a246a; 
   --title-to: #a6caf0;
-  --hi: #ffffff;            /* bevel highlight */
-  --lo: #808080;            /* bevel shadow */
-  --tip: #ffffe1;           /* tooltip yellow */
+  --hi: #ffffff;         
+  --lo: #808080;         
+  --tip: #ffffe1;      
   --error: #cc0000;
   --ok: #006600;
-  /* charts look like a Winamp visualiser: green on black */
   --chart-bg: #000000;
   --chart-accent: #00ff00;
   --chart-muted: #2e8b57;
@@ -24,7 +20,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }   /* otherwise "display: grid/flex" rules would override hidden */
+[hidden] { display: none !important; }   
 
 body {
   margin: 0;
@@ -42,7 +38,7 @@ a { color: var(--link); }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1em; top: 1em; background: var(--tip); padding: .3em; }
 
-/* ---------- the "window" around the whole app ---------- */
+/* main window */
 .site-header, main, .site-footer { max-width: 1000px; margin: 0 auto; }
 .site-header {
   margin-top: 16px;
@@ -72,7 +68,7 @@ main {
 .site-footer p { margin: 2px; }
 .site-footer .muted { color: #dde6f0; }
 
-/* ---------- status line: a yellow tooltip box ---------- */
+/* status line */
 #status {
   position: sticky;
   top: 0;
@@ -90,7 +86,7 @@ main {
 #status[data-type="error"] { color: var(--error); font-weight: bold; }
 #status[data-type="error"]::before { content: "⚠ "; }
 
-/* ---------- controls: bevelled grey buttons, sunken inputs ---------- */
+/* buttons and inputs */
 button, .file-button {
   font: 12px Tahoma, Verdana, sans-serif;
   color: #000;
@@ -118,7 +114,7 @@ input, select {
 }
 input[type="range"], input[type="checkbox"] { border: 0; padding: 0; }
 
-/* ---------- panels = little windows with a blue title bar ---------- */
+/* panels */
 .panel {
   background: var(--window);
   border: 2px outset var(--face);
@@ -136,26 +132,27 @@ input[type="range"], input[type="checkbox"] { border: 0; padding: 0; }
   background: linear-gradient(to right, var(--title-from), var(--title-to));
 }
 .panel p { margin: 0; }
-.panel button[type="submit"] { justify-self: start; }   /* buttons keep their natural width */
+.panel button[type="submit"] { justify-self: start; }   /* don't stretch buttons */
 .filters { margin-bottom: 8px; }
 .toolbar, .filters, .pager, .inline, .buttons { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
 .stack { display: grid; gap: 6px; }
 .chart { width: 100%; height: 120px; display: block; background: var(--chart-bg); border: 2px inset var(--face); }
 .chart.small { height: 130px; }
 
-/* ---------- auth ---------- */
+/* auth */
 .auth { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
 .auth .intro { grid-column: 1 / -1; background: var(--window); border: 2px inset var(--face); padding: 8px 12px; }
 .auth .intro h2 { color: var(--title-from); }
 
-/* ---------- player ---------- */
+/* player */
 .player-grid { display: grid; gap: 10px; grid-template-columns: 2fr 1fr; margin-top: 10px; }
 .now-playing { grid-row: span 2; }
 #waveform { cursor: crosshair; }
 audio { width: 100%; }
 .deck { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
 .deck label { font-weight: bold; }
-/* the speed / pitch / tempo readout is an LCD display */
+
+/* LCD-style readout */
 .readout {
   grid-column: 1 / -1;
   display: flex;
@@ -175,7 +172,7 @@ audio { width: 100%; }
 .presets li { display: flex; }
 .presets button[aria-pressed="true"] { border-style: inset; background: #e8e6e0; font-weight: bold; }
 
-/* ---------- tables ---------- */
+/* tables */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; background: #fff; }
 th, td { text-align: left; padding: 3px 6px; border: 1px solid #c0c0c0; vertical-align: top; }
@@ -192,7 +189,7 @@ dialog form { display: grid; gap: 6px; padding: 0 8px 8px; }
 dialog h3 { margin: 0 -8px 4px; padding: 3px 6px; color: #fff; background: linear-gradient(to right, var(--title-from), var(--title-to)); }
 dialog::backdrop { background: rgba(0, 0, 0, .35); }
 
-/* ---------- mix & stats ---------- */
+/* mix and stats */
 .mix-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 .checklist { list-style: none; padding: 4px; margin: 0 0 6px; max-height: 13em; overflow: auto; columns: 2; background: #fff; border: 2px inset var(--face); }
 .checklist label { display: flex; gap: 4px; }
@@ -202,7 +199,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .card strong { font: bold 16px "Courier New", Courier, monospace; color: var(--chart-accent); }
 .stats-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 
-/* ---------- small screens ---------- */
 @media (max-width: 760px) {
   .site-header { margin-top: 0; }
   .player-grid { grid-template-columns: 1fr; }

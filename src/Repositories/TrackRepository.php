@@ -1,13 +1,10 @@
 <?php
-/**
- * SQL for the tracks table. Every query includes user_id, so a user can only
- * ever see or change their own tracks.
- */
+/** SQL for tracks; every query filters by user_id so users only see their own */
 class TrackRepository
 {
     private const COLUMNS = 't.id, t.title, t.artist, t.file_hash, t.duration_sec, t.bpm, t.created_at';
 
-    // Whitelist: the sort column comes from the user, so it is mapped, never inserted directly
+    // whitelist: user input never goes into ORDER BY directly
     private const SORTS = [
         'title' => 't.title ASC',
         'artist' => 't.artist ASC, t.title ASC',
@@ -19,10 +16,7 @@ class TrackRepository
     {
     }
 
-    /**
-     * One page of the library, filtered by text and/or tag.
-     * @return array [rows, total number of matching rows]
-     */
+    /** One filtered page; returns [rows, total] */
     public function search(int $userId, string $text, string $tag, string $sort, int $limit, int $offset): array
     {
         [$where, $params] = $this->filters($userId, $text, $tag);
@@ -36,13 +30,12 @@ class TrackRepository
         return [$rows, $total];
     }
 
-    /** WHERE clause + parameters shared by the page query and the count query */
+    /** WHERE clause shared by the page and count queries */
     private function filters(int $userId, string $text, string $tag): array
     {
         $where = 't.user_id = ?';
         $params = [$userId];
         if ($text !== '') {
-            // escape LIKE wildcards with "!" so a search for "100%" means the literal text
             $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], strtolower($text));
             $pattern = '%' . $escaped . '%';
             $where .= " AND (LOWER(t.title) LIKE ? ESCAPE '!' OR LOWER(t.artist) LIKE ? ESCAPE '!')";
@@ -66,7 +59,7 @@ class TrackRepository
         return $this->db->fetchOne('SELECT ' . self::COLUMNS . ' FROM tracks t WHERE t.user_id = ? AND t.file_hash = ?', [$userId, $hash]);
     }
 
-    /** Tracks that have a BPM; input for the mix algorithms */
+    /** Tracks that have a BPM */
     public function allWithBpm(int $userId): array
     {
         return $this->db->fetchAll(

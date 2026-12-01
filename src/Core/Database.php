@@ -1,8 +1,5 @@
 <?php
-/**
- * The only class that talks to PDO, and the only place with PostgreSQL-specific code
- * (the DSN). Every query is a prepared statement: SQL and values travel separately.
- */
+/** Only class using PDO; only Postgres-specific code (the DSN). All queries are prepared. */
 class Database
 {
     private static ?Database $instance = null;
@@ -10,7 +7,7 @@ class Database
 
     private function __construct()
     {
-        $url = getenv('DATABASE_URL');   // secret comes from the environment, never from code
+        $url = getenv('DATABASE_URL');   // secret from env, not code
         if (!$url) {
             throw new RuntimeException('DATABASE_URL is not set');
         }
@@ -19,7 +16,7 @@ class Database
         $this->pdo = new PDO($dsn, urldecode($u['user']), urldecode($u['pass'] ?? ''), [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,   // real server-side prepared statements
+            PDO::ATTR_EMULATE_PREPARES => false,   // real prepared statements
         ]);
     }
 
@@ -58,7 +55,7 @@ class Database
         return (int) $this->pdo->lastInsertId();
     }
 
-    /** Runs $work inside a transaction: all of it is saved, or none of it */
+    /** Runs $work in a transaction: all or nothing */
     public function transaction(callable $work): mixed
     {
         $this->pdo->beginTransaction();
@@ -76,7 +73,7 @@ class Database
     {
         $statement = $this->pdo->prepare($sql);
         foreach (array_values($params) as $i => $value) {
-            // integers are bound as integers (needed for LIMIT/OFFSET), everything else as text
+            // ints as ints (LIMIT/OFFSET), rest as text
             $type = is_int($value) ? PDO::PARAM_INT : ($value === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $statement->bindValue($i + 1, $value, $type);
         }

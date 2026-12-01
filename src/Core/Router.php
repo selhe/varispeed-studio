@@ -1,21 +1,17 @@
 <?php
-/**
- * Maps "METHOD /path/{id}" to a controller method. Also enforces login and
- * the CSRF check for every request that changes data.
- */
+/** Maps "METHOD /path/{id}" to a controller; checks login and CSRF */
 class Router
 {
     private array $routes = [];
 
-    /** @param bool $public true for routes that work without being logged in */
     public function add(string $method, string $pattern, callable $handler, bool $public = false): void
     {
-        // "/tracks/{id}" becomes the regex "#^/tracks/(\d+)$#"
+        // "/tracks/{id}" becomes "#^/tracks/(\d+)$#"
         $regex = '#^' . preg_replace('#\{[a-z_]+\}#', '(\d+)', $pattern) . '$#';
         $this->routes[] = [$method, $regex, $handler, $public];
     }
 
-    /** @return array [status, payload] */
+    /** @return array status, payload */
     public function dispatch(Request $request): array
     {
         $pathMatched = false;
